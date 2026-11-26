@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V2Ray Infinity</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #17212b; color: #fff;
+    font: 16px/1.6 Tahoma, "Segoe UI", sans-serif; }
+  .box { height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 18px; text-align: center; padding: 0 24px; }
+  .spin { width: 34px; height: 34px; border: 3px solid #5288c1; border-top-color: transparent;
+    border-radius: 50%; animation: s 0.8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  a.btn { display: none; background: #5288c1; color: #fff; text-decoration: none;
+    padding: 12px 28px; border-radius: 10px; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="spin" id="spin"></div>
+  <div id="msg">در حال ورود به ربات…</div>
+  <a class="btn" id="btn" href="https://t.me/SinsepvBot">ورود به ربات 🚀</a>
+</div>
+<script>
+// Telegram Ads only accepts ?startapp= links for bots, so each ad opens this
+// Mini App with its own code (ad_xxx). It forwards the user straight into the
+// bot chat as /start ad_xxx, where the bot records which ad they came from.
+// No external scripts: telegram.org is blocked for users without a VPN.
+(function () {
+  var BOT = "SinsepvBot";
+  function param(name) {
+    var q = new URLSearchParams(location.search).get(name);
+    if (q) return q;
+    return new URLSearchParams(location.hash.replace(/^#/, "")).get(name);
+  }
+  var code = param("tgWebAppStartParam") || "";
+  if (!/^ad_[A-Za-z0-9_]{1,60}$/.test(code)) code = "";
+  var path = "/" + BOT + (code ? "?start=" + code : "");
+  document.getElementById("btn").href = "https://t.me" + path;
+
+  function post(type, data) {
+    var payload = JSON.stringify(data || {});
+    try {
+      if (window.TelegramWebviewProxy && window.TelegramWebviewProxy.postEvent) {
+        window.TelegramWebviewProxy.postEvent(type, payload);           // mobile apps
+      } else if (window.external && "notify" in window.external) {
+        window.external.notify(JSON.stringify({ eventType: type, eventData: data || {} })); // Windows Phone
+      } else if (window.parent !== window) {
+        window.parent.postMessage(JSON.stringify({ eventType: type, eventData: data || {} }), "*"); // web / desktop
+      }
+    } catch (e) {}
+  }
+
+  document.getElementById("btn").addEventListener("click", function (e) {
+    if (window.TelegramWebviewProxy || window.parent !== window) {
+      e.preventDefault();
+      post("web_app_open_tg_link", { path_full: path });
+    }
+  });
+
+  post("web_app_ready");
+  post("web_app_open_tg_link", { path_full: path });
+  setTimeout(function () { post("web_app_close"); }, 600);
+  // If this client did not follow the link, let the user tap through.
+  setTimeout(function () {
+    document.getElementById("spin").style.display = "none";
+    document.getElementById("msg").textContent = "برای ادامه روی دکمه بزنید:";
+    document.getElementById("btn").style.display = "inline-block";
+  }, 1500);
+})();
+</script>
+</body>
+</html>
